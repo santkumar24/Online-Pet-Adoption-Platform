@@ -274,45 +274,160 @@ public class Main {
      * Retrieves approved pets and displays their information.
      * Adopters can submit an application from each pet listing.
      */
+    
+    /*
+     * Pets function:
+     * Displays approved pets with search and breed filtering.
+     */
     static void pets(HttpExchange e) throws IOException {
+
         UserSession u = current(e);
 
-        StringBuilder b = new StringBuilder(
-                "<h1>🐶 Available Pets</h1><div class='cards'>");
+        // Read search and breed filters from the URL
+        Map<String, String> filters = new HashMap<>();
 
+        String queryString = e.getRequestURI().getRawQuery();
+
+        if (queryString != null) {
+            for (String part : queryString.split("&")) {
+                String[] pair = part.split("=", 2);
+
+                if (pair.length == 2) {
+                    filters.put(
+                            URLDecoder.decode(pair[0], StandardCharsets.UTF_8),
+                            URLDecoder.decode(pair[1], StandardCharsets.UTF_8)
+                    );
+                }
+            }
+        }
+
+        String search = filters.getOrDefault("q", "").trim();
+        String selectedBreed = filters.getOrDefault("breed", "").trim();
+
+        StringBuilder b = new StringBuilder();
+
+        b.append("<h1>🐶 Available Pets</h1>");
+
+        // Search and filter form
+        b.append("<form action='/pets' method='get' class='pet-search'>");
+
+        b.append("<input type='text' name='q' placeholder='Search pet name...' value='")
+                .append(esc(search))
+                .append("'>");
+
+        b.append("<select name='breed'>");
+        b.append("<option value=''>All Breeds</option>");
+
+        // Load available breeds from database
         try (Connection c = DBConnection.getConnection();
-             PreparedStatement p = c.prepareStatement(
-                     "SELECT p.*,u.name shelter FROM pets p JOIN users u ON p.shelter_id=u.id WHERE p.status='APPROVED'");
-             ResultSet r = p.executeQuery()) {
+             Statement s = c.createStatement();
+             ResultSet r = s.executeQuery(
+                     "SELECT DISTINCT breed FROM pets WHERE status='APPROVED' ORDER BY breed")) {
 
             while (r.next()) {
-                b.append("<div class='card'><h2>")
-                        .append(esc(r.getString("name")))
-                        .append("</h2><p>Breed: ")
-                        .append(esc(r.getString("breed")))
-                        .append("</p><p>Age: ")
-                        .append(r.getInt("age"))
-                        .append("</p><p>")
-                        .append(esc(r.getString("description")))
-                        .append("</p><p>Shelter: ")
-                        .append(esc(r.getString("shelter")))
-                        .append("</p>");
+                String breed = r.getString("breed");
 
-                // Show the adoption form only to logged-in adopters.
-                if (u != null && u.role.equals("ADOPTER")) {
-                    b.append("<form action='/apply' method='post'><input type='hidden' name='petId' value='")
-                            .append(r.getInt("id"))
-                            .append("'><textarea name='message' placeholder='Why would you like to adopt?' required></textarea><button>Apply for Adoption</button></form>");
+                b.append("<option value='")
+                        .append(esc(breed))
+                        .append("'");
+
+                if (breed.equals(selectedBreed)) {
+                    b.append(" selected");
                 }
 
-                b.append("</div>");
+                b.append(">")
+                        .append(esc(breed))
+                        .append("</option>");
             }
 
         } catch (Exception x) {
-            b.append(esc(x.getMessage()));
+            b.append("</select></form>");
+            msg(e, "Database error",
+                    "Unable to load pet breeds.",
+                    "/", "Home");
+            return;
+        }
+
+        b.append("</select>");
+
+        b.append("<button type='submit'>Search</button>");
+
+        b.append("<a class='btn' href='/pets'>Reset</a>");
+
+        b.append("</form>");
+
+        b.append("<div class='cards'>");
+
+        // Build query based on selected filters
+        String sql = "SELECT p.*,u.name shelter FROM pets p "
+                + "JOIN users u ON p.shelter_id=u.id "
+                + "WHERE p.status='APPROVED'";
+
+        if (!search.isEmpty()) {
+            sql += " AND p.name LIKE ?";
+        }
+
+        if (!selectedBreed.isEmpty()) {
+            sql += " AND p.breed = ?";
+        }
+
+        try (Connection c = DBConnection.getConnection();
+             PreparedStatement p = c.prepareStatement(sql)) {
+
+            int index = 1;
+
+            if (!search.isEmpty()) {
+                p.setString(index++, "%" + search + "%");
+            }
+
+            if (!selectedBreed.isEmpty()) {
+                p.setString(index++, selectedBreed);
+            }
+
+            try (ResultSet r = p.executeQuery()) {
+
+                boolean found = false;
+
+                while (r.next()) {
+                    found = true;
+
+                    b.append("<div class='card'><h2>")
+                            .append(esc(r.getString("name")))
+                            .append("</h2><p>Breed: ")
+                            .append(esc(r.getString("breed")))
+                            .append("</p><p>Age: ")
+                            .append(r.getInt("age"))
+                            .append("</p><p>")
+                            .append(esc(r.getString("description")))
+                            .append("</p><p>Shelter: ")
+                            .append(esc(r.getString("shelter")))
+                            .append("</p>");
+
+                    // Only adopters can apply
+                    if (u != null && u.role.equals("ADOPTER")) {
+                        b.append("<form action='/apply' method='post'>")
+                                .append("<input type='hidden' name='petId' value='")
+                                .append(r.getInt("id"))
+                                .append("'>")
+                                .append("<textarea name='message' placeholder='Why would you like to adopt?' required></textarea>")
+                                .append("<button type='submit'>Apply for Adoption</button>")
+                                .append("</form>");
+                    }
+
+                    b.append("</div>");
+                }
+
+                if (!found) {
+                    b.append("<p>No pets found. Try another search.</p>");
+                }
+            }
+
+        } catch (Exception x) {
+            b.append("<p>Unable to load pets right now.</p>");
         }
 
         b.append("</div>");
+
         layout(e, u, "Available Pets", b.toString());
     }
 
@@ -354,7 +469,14 @@ public class Main {
      * Displays applications belonging to the adopter.
      * Administrators are directed to the application management page.
      */
+        /*
+     * Applications function:
+     * Displays adoption applications and their current status.
+     * Adopters see their own applications.
+     * Shelters see applications for their pets.
+     */
     static void applications(HttpExchange e) throws IOException {
+
         UserSession u = current(e);
 
         if (u == null) {
@@ -367,13 +489,107 @@ public class Main {
             return;
         }
 
-        String where = u.role.equals("ADOPTER")
-                ? " WHERE a.adopter_id=" + u.id : "";
+        String sql;
 
-        layout(e, u, "Applications",
-                "<h1>📋 Applications</h1>" +
-                table("SELECT p.name pet,u.name adopter,a.message,a.status FROM applications a JOIN pets p ON p.id=a.pet_id JOIN users u ON u.id=a.adopter_id" + where,
-                        new String[]{"pet", "adopter", "message", "status"}));
+        if (u.role.equals("ADOPTER")) {
+            sql = "SELECT p.name AS pet, u.name AS shelter, "
+                    + "a.message, a.status, a.created_at "
+                    + "FROM applications a "
+                    + "JOIN pets p ON p.id = a.pet_id "
+                    + "JOIN users u ON u.id = p.shelter_id "
+                    + "WHERE a.adopter_id = ? "
+                    + "ORDER BY a.id DESC";
+        } else {
+            sql = "SELECT p.name AS pet, u.name AS adopter, "
+                    + "a.message, a.status, a.created_at "
+                    + "FROM applications a "
+                    + "JOIN pets p ON p.id = a.pet_id "
+                    + "JOIN users u ON u.id = a.adopter_id "
+                    + "WHERE p.shelter_id = ? "
+                    + "ORDER BY a.id DESC";
+        }
+
+        StringBuilder b = new StringBuilder();
+
+        b.append("<h1>📋 My Adoption Applications</h1>")
+                .append("<p>Track the progress of your adoption applications here.</p>")
+                .append("<div class='application-cards'>");
+
+        try (Connection c = DBConnection.getConnection();
+             PreparedStatement p = c.prepareStatement(sql)) {
+
+            p.setInt(1, u.id);
+
+            try (ResultSet r = p.executeQuery()) {
+
+                boolean found = false;
+
+                while (r.next()) {
+                    found = true;
+
+                    String status = r.getString("status");
+                    String statusClass = status.toLowerCase();
+
+                    b.append("<div class='application-card'>")
+
+                            .append("<h2>🐾 ")
+                            .append(esc(r.getString("pet")))
+                            .append("</h2>")
+
+                            .append("<p><strong>Status:</strong> ")
+                            .append("<span class='status-badge status-")
+                            .append(esc(statusClass))
+                            .append("'>")
+                            .append(esc(status))
+                            .append("</span></p>")
+
+                            .append("<p><strong>Applied on:</strong> ")
+                            .append(esc(r.getString("created_at")))
+                            .append("</p>")
+
+                            .append("<p><strong>Message:</strong> ")
+                            .append(esc(r.getString("message")))
+                            .append("</p>");
+
+                    if (u.role.equals("ADOPTER")) {
+                        b.append("<p><strong>Shelter:</strong> ")
+                                .append(esc(r.getString("shelter")))
+                                .append("</p>");
+                    } else {
+                        b.append("<p><strong>Adopter:</strong> ")
+                                .append(esc(r.getString("adopter")))
+                                .append("</p>");
+                    }
+
+                    if (status.equals("PENDING")) {
+                        b.append("<p class='status-note'>⏳ Your application is waiting for review.</p>");
+                    } else if (status.equals("APPROVED")) {
+                        b.append("<p class='status-note'>✅ Your application has been approved!</p>");
+                    } else if (status.equals("REJECTED")) {
+                        b.append("<p class='status-note'>Application status: Rejected.</p>");
+                    }
+
+                    b.append("</div>");
+                }
+
+                if (!found) {
+                    b.append("<div class='application-card'>")
+                            .append("<h3>No applications yet.</h3>")
+                            .append("<p>Browse available pets to start your adoption journey.</p>")
+                            .append("<a class='btn' href='/pets'>Browse Pets</a>")
+                            .append("</div>");
+                }
+            }
+
+        } catch (Exception x) {
+            b.append("<div class='application-card'>")
+                    .append("<p>Unable to load applications right now.</p>")
+                    .append("</div>");
+        }
+
+        b.append("</div>");
+
+        layout(e, u, "Applications", b.toString());
     }
 
     /*
