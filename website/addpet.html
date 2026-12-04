@@ -1,27 +1,51 @@
+
 <!DOCTYPE html>
-<html>
+<html lang="en">
 
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width,initial-scale=1">
-    <title>Add Pet</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Add Pet - Pet Adoption</title>
     <link rel="stylesheet" href="/website/style.css">
 </head>
 
 <body>
-    <nav><b>🐾 Pet Adoption</b><a href="/shelter">Dashboard</a></nav>
-    <div class="box">
-        <h1>Add a Pet 🐶</h1>
-        <p>Admin approval is needed before the pet appears to adopters.</p>
-        <form action="/addpet" method="post">
-            <label>Name</label><input name="name" required><label>Breed</label>
-            <input name="breed" required><label>Age</label>
-            <input type="number" name="age" min="0" required>
-            <label>Description</label>
-            <textarea name="description" required></textarea>
-            <button>Submit Pet</button>
-        </form>
-    </div>
-</body>
 
+    <nav>
+        <b>🐾 Pet Adoption</b>
+        <a href="/shelter">Dashboard</a>
+    </nav>
+
+    <main class="box">
+        <h1>Add a Pet 🐶</h1>
+
+        <p>Admin approval is needed before the pet appears to adopters.</p>
+
+        <form action="/addpet" method="post">
+
+            <label for="name">Pet Name</label>
+            <input id="name" type="text" name="name"
+                placeholder="Enter pet name"
+                minlength="2" maxlength="60" required>
+
+            <label for="breed">Breed</label>
+            <input id="breed" type="text" name="breed"
+                placeholder="Enter breed"
+                maxlength="60" required>
+
+            <label for="age">Age</label>
+            <input id="age" type="number" name="age"
+                min="0" max="50" required>
+
+            <label for="description">Description</label>
+            <textarea id="description" name="description"
+                placeholder="Describe the pet"
+                maxlength="500" required></textarea>
+
+            <button type="submit">Submit Pet</button>
+
+        </form>
+    </main>
+
+</body>
 </html>

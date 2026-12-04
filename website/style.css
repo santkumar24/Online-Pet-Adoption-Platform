@@ -283,3 +283,61 @@ footer {
         padding: 16px;
     }
 }
+
+
+
+
+/* Form accessibility and usability improvements */
+
+input:focus,
+textarea:focus,
+select:focus {
+    outline: 2px solid #2e7d32;
+    outline-offset: 2px;
+    border-color: #2e7d32;
+}
+
+button,
+.btn {
+    transition: background-color 0.2s ease,
+                transform 0.2s ease;
+}
+
+button:hover,
+.btn:hover {
+    background-color: #1b5e20;
+}
+
+button:focus-visible,
+a:focus-visible {
+    outline: 3px solid #ff9800;
+    outline-offset: 3px;
+}
+
+textarea {
+    min-height: 100px;
+    resize: vertical;
+}
+
+button:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+}
+
+/* Better mobile form layout */
+
+@media (max-width: 480px) {
+    .box {
+        width: 92%;
+        margin: 25px auto;
+        padding: 20px;
+    }
+
+    .box h1 {
+        font-size: 25px;
+    }
+
+    nav {
+        padding: 14px 5%;
+    }
+}

@@ -1,27 +1,68 @@
+
 <!DOCTYPE html>
-<html>
+<html lang="en">
 
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width,initial-scale=1">
-    <title>Register</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Register - Pet Adoption</title>
     <link rel="stylesheet" href="/website/style.css">
 </head>
 
 <body>
-    <nav><b>🐾 Pet Adoption</b><a href="/">Home</a></nav>
-    <div class="box">
+
+    <nav>
+        <b>🐾 Pet Adoption</b>
+        <a href="/">Home</a>
+    </nav>
+
+    <main class="box">
         <h1>Create Account</h1>
-        <form action="/register" method="post"><label>Name</label><input name="name" required><label>Email</label><input
-                type="email" name="email" required><label>Password</label><input type="password" name="password"
-                required><label>Phone Number</label><input type="tel" name="phone"
-                required><label>Address</label><textarea name="address" required></textarea><label>Role</label><select
-                name="role">
+
+        <form action="/register" method="post">
+
+            <label for="name">Name</label>
+            <input id="name" type="text" name="name"
+                placeholder="Enter your name"
+                minlength="2" maxlength="60" required
+                autocomplete="name">
+
+            <label for="email">Email</label>
+            <input id="email" type="email" name="email"
+                placeholder="Enter your email"
+                maxlength="100" required
+                autocomplete="email">
+
+            <label for="password">Password</label>
+            <input id="password" type="password" name="password"
+                placeholder="Minimum 8 characters"
+                minlength="8" required
+                autocomplete="new-password">
+
+            <label for="phone">Phone Number</label>
+            <input id="phone" type="tel" name="phone"
+                placeholder="Enter phone number"
+                pattern="[0-9]{10}" required
+                autocomplete="tel">
+
+            <label for="address">Address</label>
+            <textarea id="address" name="address"
+                placeholder="Enter your address"
+                maxlength="250" required
+                autocomplete="street-address"></textarea>
+
+            <label for="role">Select Role</label>
+            <select id="role" name="role" required>
                 <option value="ADOPTER">Adopter</option>
                 <option value="SHELTER">Shelter</option>
-            </select><button>Register</button></form>
-        <p>Already registered? <a href="/login">Login</a></p>
-    </div>
-</body>
+            </select>
 
+            <button type="submit">Register</button>
+
+        </form>
+
+        <p>Already registered? <a href="/login">Login</a></p>
+    </main>
+
+</body>
 </html>

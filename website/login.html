@@ -1,22 +1,42 @@
+
 <!DOCTYPE html>
-<html>
+<html lang="en">
 
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width,initial-scale=1">
-    <title>Login</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Login - Pet Adoption</title>
     <link rel="stylesheet" href="/website/style.css">
 </head>
 
 <body>
-    <nav><b>🐾 Pet Adoption</b><a href="/">Home</a></nav>
-    <div class="box">
-        <h1>Login</h1>
-        <form action="/login" method="post"><label>Email</label><input type="email" name="email"
-                required><label>Password</label><input type="password" name="password" required><button>Login</button>
-        </form>
-        <p>New here? <a href="/register">Create account</a></p>
-    </div>
-</body>
 
+    <nav>
+        <b>🐾 Pet Adoption</b>
+        <a href="/">Home</a>
+    </nav>
+
+    <main class="box">
+        <h1>Login</h1>
+
+        <form action="/login" method="post">
+
+            <label for="email">Email</label>
+            <input id="email" type="email" name="email"
+                placeholder="Enter your email"
+                required autocomplete="email">
+
+            <label for="password">Password</label>
+            <input id="password" type="password" name="password"
+                placeholder="Enter your password"
+                required autocomplete="current-password">
+
+            <button type="submit">Login</button>
+
+        </form>
+
+        <p>New here? <a href="/register">Create account</a></p>
+    </main>
+
+</body>
 </html>
