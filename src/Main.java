@@ -141,42 +141,91 @@ public class Main {
      * Registers a new adopter or shelter by saving their details
      * in the users table.
      */
-    static void register(HttpExchange e) throws IOException {
-        if (get(e)) {
-            file(e, "website/register.html");
-            return;
-        }
 
-        Map<String, String> f = form(e);
-        String role = f.getOrDefault("role", "ADOPTER");
-
-        if (!role.equals("ADOPTER") && !role.equals("SHELTER")) {
-            msg(e, "Error", "Choose Adopter or Shelter.",
-                    "/register", "Back");
-            return;
-        }
-
-        try (Connection c = DBConnection.getConnection();
-             PreparedStatement p = c.prepareStatement(
-                     "INSERT INTO users(name,email,password,role,phone,address) VALUES(?,?,?,?,?,?)")) {
-
-            p.setString(1, f.get("name"));
-            p.setString(2, f.get("email"));
-            p.setString(3, f.get("password"));
-            p.setString(4, role);
-            p.setString(5, f.get("phone"));
-            p.setString(6, f.get("address"));
-            p.executeUpdate();
-
-            msg(e, "Registered", "Now log in.",
-                    "/login", "Login");
-
-        } catch (Exception x) {
-            msg(e, "Registration failed",
-                    "Email may already exist. " + x.getMessage(),
-                    "/register", "Try again");
-        }
+static void register(HttpExchange e) throws IOException {
+    if (get(e)) {
+        file(e, "website/register.html");
+        return;
     }
+
+    Map<String, String> f = form(e);
+
+    String name = f.getOrDefault("name", "").trim();
+    String email = f.getOrDefault("email", "").trim();
+    String password = f.getOrDefault("password", "");
+    String role = f.getOrDefault("role", "ADOPTER");
+    String phone = f.getOrDefault("phone", "").trim();
+    String address = f.getOrDefault("address", "").trim();
+
+    // Validate name
+    if (name.isEmpty()) {
+        msg(e, "Validation Error", "Name is required.",
+                "/register", "Back");
+        return;
+    }
+
+    // Validate email
+    if (!email.matches("^[\\w.+-]+@[\\w.-]+\\.[A-Za-z]{2,}$")) {
+        msg(e, "Validation Error", "Enter a valid email address.",
+                "/register", "Back");
+        return;
+    }
+
+    // Validate password
+    if (password.length() < 8) {
+        msg(e, "Validation Error",
+                "Password must contain at least 8 characters.",
+                "/register", "Back");
+        return;
+    }
+
+    // Validate phone number
+    if (!phone.matches("[0-9]{10}")) {
+        msg(e, "Validation Error",
+                "Enter a valid 10-digit phone number.",
+                "/register", "Back");
+        return;
+    }
+
+    // Validate address
+    if (address.isEmpty()) {
+        msg(e, "Validation Error", "Address is required.",
+                "/register", "Back");
+        return;
+    }
+
+    // Validate role
+    if (!role.equals("ADOPTER") && !role.equals("SHELTER")) {
+        msg(e, "Validation Error", "Choose Adopter or Shelter.",
+                "/register", "Back");
+        return;
+    }
+
+    try (Connection c = DBConnection.getConnection();
+         PreparedStatement p = c.prepareStatement(
+                 "INSERT INTO users(name,email,password,role,phone,address) VALUES(?,?,?,?,?,?)")) {
+
+        p.setString(1, name);
+        p.setString(2, email);
+        p.setString(3, password);
+        p.setString(4, role);
+        p.setString(5, phone);
+        p.setString(6, address);
+
+        p.executeUpdate();
+
+        msg(e, "Registered", "Now log in.",
+                "/login", "Login");
+
+    } catch (Exception x) {
+        x.printStackTrace();
+
+        msg(e, "Registration failed",
+                "Unable to register. Please check your details or try another email.",
+                "/register", "Try again");
+    }
+}
+
 
     /*
      * Admin dashboard:
@@ -237,46 +286,92 @@ public class Main {
      * Displays the pet form or inserts a new pet listing.
      * New listings receive PENDING status for admin review.
      */
-    static void addpet(HttpExchange e) throws IOException {
-        UserSession u = need(e, "SHELTER");
-        if (u == null) return;
+    
+static void addpet(HttpExchange e) throws IOException {
+    UserSession u = need(e, "SHELTER");
+    if (u == null) return;
 
-        if (get(e)) {
-            file(e, "website/addpet.html");
-            return;
-        }
-
-        Map<String, String> f = form(e);
-
-        try (Connection c = DBConnection.getConnection();
-             PreparedStatement p = c.prepareStatement(
-                     "INSERT INTO pets(name,breed,age,description,shelter_id,status) VALUES(?,?,?,?,?,'PENDING')")) {
-
-            p.setString(1, f.get("name"));
-            p.setString(2, f.get("breed"));
-            p.setInt(3, Integer.parseInt(f.get("age")));
-            p.setString(4, f.get("description"));
-            p.setInt(5, u.id);
-            p.executeUpdate();
-
-            msg(e, "Pet submitted",
-                    "Admin will review your pet listing.",
-                    "/shelter", "Back");
-
-        } catch (Exception x) {
-            msg(e, "Error", x.getMessage(),
-                    "/addpet", "Try again");
-        }
+    if (get(e)) {
+        file(e, "website/addpet.html");
+        return;
     }
+
+    Map<String, String> f = form(e);
+
+    String name = f.getOrDefault("name", "").trim();
+    String breed = f.getOrDefault("breed", "").trim();
+    String ageText = f.getOrDefault("age", "").trim();
+    String description = f.getOrDefault("description", "").trim();
+
+    // Validate pet name
+    if (name.isEmpty()) {
+        msg(e, "Validation Error", "Pet name is required.",
+                "/addpet", "Back");
+        return;
+    }
+
+    // Validate breed
+    if (breed.isEmpty()) {
+        msg(e, "Validation Error", "Pet breed is required.",
+                "/addpet", "Back");
+        return;
+    }
+
+    // Validate age format
+    int age;
+
+    try {
+        age = Integer.parseInt(ageText);
+    } catch (NumberFormatException x) {
+        msg(e, "Validation Error", "Enter a valid pet age.",
+                "/addpet", "Back");
+        return;
+    }
+
+    // Validate age range
+    if (age < 0 || age > 50) {
+        msg(e, "Validation Error", "Pet age must be between 0 and 50.",
+                "/addpet", "Back");
+        return;
+    }
+
+    // Validate description
+    if (description.isEmpty()) {
+        msg(e, "Validation Error", "Pet description is required.",
+                "/addpet", "Back");
+        return;
+    }
+
+    try (Connection c = DBConnection.getConnection();
+         PreparedStatement p = c.prepareStatement(
+                 "INSERT INTO pets(name,breed,age,description,shelter_id,status) VALUES(?,?,?,?,?,'PENDING')")) {
+
+        p.setString(1, name);
+        p.setString(2, breed);
+        p.setInt(3, age);
+        p.setString(4, description);
+        p.setInt(5, u.id);
+
+        p.executeUpdate();
+
+        msg(e, "Pet submitted",
+                "Admin will review your pet listing.",
+                "/shelter", "Back");
+
+    } catch (Exception x) {
+        x.printStackTrace();
+
+        msg(e, "Error",
+                "Unable to submit pet. Please try again.",
+                "/addpet", "Try again");
+    }
+}
+
 
     /*
      * Pets function:
      * Retrieves approved pets and displays their information.
      * Adopters can submit an application from each pet listing.
-     */
-    
-    /*
-     * Pets function:
      * Displays approved pets with search and breed filtering.
      */
     static void pets(HttpExchange e) throws IOException {
@@ -468,8 +563,6 @@ public class Main {
      * Applications function:
      * Displays applications belonging to the adopter.
      * Administrators are directed to the application management page.
-     */
-        /*
      * Applications function:
      * Displays adoption applications and their current status.
      * Adopters see their own applications.
