@@ -1,4 +1,3 @@
-
 # Pet Adoption Platform
 
 ## 1. Project Overview
@@ -88,20 +87,18 @@ The project is organized into backend, frontend, and database components.
 The project is developed collaboratively by the following team members:
 
 | Team Member | Responsibilities |
- Sant Kumar :  Backend development, Java application logic, JDBC connectivity, and overall project integration |
- Anurag Kumar : Frontend development, HTML page structure, CSS styling, and user interface design |
- Sachin Raj : Database design, MySQL table management, SQL queries, and database testing |
- Ayush Kumar : Adoption application workflow, admin-side functionality, feature testing, and project documentation |
+|---|---|
+| Sant Kumar | Backend development, Java application logic, JDBC connectivity, and overall project integration |
+| Anurag Kumar | Frontend development, HTML page structure, CSS styling, and user interface design |
+| Sachin Raj | Database design, MySQL table management, SQL queries, and database testing |
+| Ayush Kumar | Adoption application workflow, admin-side functionality, feature testing, and project documentation |
 
 ## 9. Future Improvements
 
 The project can be enhanced further by introducing:
-
-- Email notifications for adoption application updates
-- Pet image uploads
-- Advanced pet filtering options
+- Advanced pet filtering options(Searching for the pet)
 - Improved application tracking
-- Additional security features
+- Additional security features(like age limit , phone no , email must have @ ) etc.
 - A more detailed shelter management dashboard
 
 ## 10. Conclusion
